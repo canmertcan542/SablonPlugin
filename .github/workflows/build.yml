@@ -14,7 +14,9 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B package
+      - name: Build
+        run: |
+          mvn -B package > build.log 2>&1 || { grep -E "ERROR" build.log | grep -E "\.java|symbol|location|cannot" | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: SablonPlugin
