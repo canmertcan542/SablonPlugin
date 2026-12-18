@@ -1,0 +1,13 @@
+name: SablonPlugin
+version: 1.0
+main: com.sablon.SablonPlugin
+api-version: '1.21'
+description: Elindeki zirha istedigin madenle zirh sablonu (trim) basar.
+commands:
+  sablon:
+    description: Elindeki zirha sablon basar
+    usage: /sablon [madde] [sablon]
+permissions:
+  sablon.use:
+    description: /sablon komutunu kullanma izni
+    default: true
