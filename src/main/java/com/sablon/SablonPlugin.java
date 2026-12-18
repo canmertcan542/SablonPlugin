@@ -57,11 +57,21 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
         public Inventory getInventory() { return null; }
     }
 
+    private Fun fun;
+
+    @Override
+    public void onDisable() {
+        if (fun != null) fun.shutdown();
+    }
+
     @Override
     public void onEnable() {
         getCommand("sablon").setExecutor(this);
         getCommand("sablon").setTabCompleter(this);
         getCommand("etiket").setExecutor(this);
+        fun = new Fun(this);
+        fun.register();
+        new BannerMenu(this).register();
         Bukkit.getPluginManager().registerEvents(this, this);
     }
 

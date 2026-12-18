@@ -1,8 +1,8 @@
 name: SablonPlugin
-version: 1.0
+version: 1.2
 main: com.sablon.SablonPlugin
 api-version: '1.21'
-description: Elindeki zirha istedigin madenle zirh sablonu (trim) basar.
+description: Sablon, etiket, unvan, bayrak, efektler, evcil ve daha fazlasi.
 commands:
   sablon:
     description: Elindeki zirha sablon basar
@@ -10,10 +10,58 @@ commands:
   etiket:
     description: Yazdigin isimle bir isim etiketi verir
     usage: /etiket <isim>
+  unvan:
+    description: Isminin yanina unvan koyar
+    usage: /unvan <yazi|sil>
+  bayrak:
+    description: Menuden bayrak tasarlar
+    usage: /bayrak
+  ilan:
+    description: Herkese buyuk duyuru (operator)
+    usage: /ilan <mesaj>
+  gununsozu:
+    description: Gunun sozu
+    usage: /gununsozu
+  koordinat:
+    description: Konumunu herkese yazar
+    usage: /koordinat
+  konfeti:
+    description: Konfeti efekti
+    usage: /konfeti
+  hayalet:
+    description: Hayalet efekti
+    usage: /hayalet
+  ask:
+    description: Kalp efekti
+    usage: /ask
+  gokkusagi:
+    description: Gokkusagi efekti
+    usage: /gokkusagi
+  kivilcim:
+    description: Kivilcim efekti
+    usage: /kivilcim
+  ates:
+    description: Ates halkasi efekti
+    usage: /ates
+  dans:
+    description: Dans eder
+    usage: /dans
+  ruzgar:
+    description: Ruzgar efekti
+    usage: /ruzgar
+  evcil:
+    description: Pesinden gelen evcil canli
+    usage: /evcil <canli> [sure]
+  komutlar:
+    description: Komut rehberi kitabi
+    usage: /komutlar
 permissions:
-  sablon.etiket:
-    description: /etiket komutunu kullanma izni
-    default: true
   sablon.use:
     description: /sablon komutunu kullanma izni
     default: true
+  sablon.etiket:
+    description: /etiket komutunu kullanma izni
+    default: true
+  sablon.ilan:
+    description: /ilan komutunu kullanma izni
+    default: op
