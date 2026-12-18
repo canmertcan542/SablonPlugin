@@ -214,7 +214,7 @@ public class BannerMenu implements TabExecutor, Listener {
             case 1 -> {
                 if (slot == 53) {
                     sessions.remove(p.getUniqueId());
-                    Bukkit.getScheduler().runTask(plugin, p::closeInventory);
+                    Bukkit.getScheduler().runTask(plugin, () -> p.closeInventory());
                     return;
                 }
                 if (slot == 49) {
