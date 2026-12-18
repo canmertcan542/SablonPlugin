@@ -3,6 +3,7 @@ package com.sablon;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -60,6 +61,7 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
     public void onEnable() {
         getCommand("sablon").setExecutor(this);
         getCommand("sablon").setTabCompleter(this);
+        getCommand("etiket").setExecutor(this);
         Bukkit.getPluginManager().registerEvents(this, this);
     }
 
@@ -68,6 +70,9 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
         if (!(sender instanceof Player p)) {
             sender.sendMessage("Bu komut sadece oyuncular icindir.");
             return true;
+        }
+        if (cmd.getName().equalsIgnoreCase("etiket")) {
+            return giveNameTag(p, args);
         }
         if (!p.hasPermission("sablon.use")) {
             msg(p, "Bu komut icin iznin yok.", NamedTextColor.RED);
@@ -93,6 +98,27 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
             return true;
         }
         openMaterialGui(p);
+        return true;
+    }
+
+    private boolean giveNameTag(Player p, String[] args) {
+        if (!p.hasPermission("sablon.etiket")) {
+            msg(p, "Bu komut icin iznin yok.", NamedTextColor.RED);
+            return true;
+        }
+        if (args.length == 0) {
+            msg(p, "Kullanim: /etiket <isim>  (renk icin & kullanabilirsin)", NamedTextColor.RED);
+            return true;
+        }
+        String name = String.join(" ", args);
+        ItemStack tag = new ItemStack(Material.NAME_TAG);
+        ItemMeta meta = tag.getItemMeta();
+        meta.displayName(LegacyComponentSerializer.legacyAmpersand().deserialize(name)
+                .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+        tag.setItemMeta(meta);
+        Map<Integer, ItemStack> left = p.getInventory().addItem(tag);
+        left.values().forEach(i -> p.getWorld().dropItemNaturally(p.getLocation(), i));
+        msg(p, "Isim etiketi verildi: " + name, NamedTextColor.GREEN);
         return true;
     }
 

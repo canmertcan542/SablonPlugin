@@ -7,7 +7,13 @@ commands:
   sablon:
     description: Elindeki zirha sablon basar
     usage: /sablon [madde] [sablon]
+  etiket:
+    description: Yazdigin isimle bir isim etiketi verir
+    usage: /etiket <isim>
 permissions:
+  sablon.etiket:
+    description: /etiket komutunu kullanma izni
+    default: true
   sablon.use:
     description: /sablon komutunu kullanma izni
     default: true
