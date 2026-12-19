@@ -72,6 +72,7 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
         fun = new Fun(this);
         fun.register();
         new BannerMenu(this).register();
+        new Extra(this, fun).register();
         Bukkit.getPluginManager().registerEvents(this, this);
     }
 

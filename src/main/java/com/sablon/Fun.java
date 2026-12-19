@@ -3,11 +3,14 @@ package com.sablon;
 import net.kyori.adventure.inventory.Book;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.DyeColor;
+import org.bukkit.Material;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -26,8 +29,14 @@ import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -45,7 +54,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.HashSet;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
@@ -109,7 +120,8 @@ public class Fun implements TabExecutor, Listener {
     private final Map<UUID, BukkitTask> effects = new HashMap<>();
     private final Map<UUID, Pet> pets = new HashMap<>();
     private File dataFile;
-    private YamlConfiguration data;
+    YamlConfiguration data;
+    final Set<UUID> afk = new HashSet<>();
 
     public Fun(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -135,7 +147,7 @@ public class Fun implements TabExecutor, Listener {
         for (UUID id : new ArrayList<>(pets.keySet())) removePet(id, false);
     }
 
-    private void save() {
+    void save() {
         try {
             data.save(dataFile);
         } catch (IOException e) {
@@ -179,13 +191,62 @@ public class Fun implements TabExecutor, Listener {
 
     // ---------------------------------------------------------------- /unvan
 
+    private static final List<String> TITLE_PRESETS = List.of(
+            "Kral", "Kraliçe", "Prens", "Prenses", "Efsane", "Usta", "Çaylak", "Savaşçı", "Avcı",
+            "Madenci", "Mimar", "Şef", "Gölge", "Ejder", "Dahi", "Korsan", "Ninja", "Şövalye");
+
+    private static final int DEFAULT_TITLE_RGB = 0xFFAA00;
+
+    private static class TitleHolder implements InventoryHolder {
+        @Override
+        public Inventory getInventory() { return null; }
+    }
+
+    private record TitleState(String text, int rgb, boolean bold, boolean brackets) {}
+
+    private TitleState titleState(UUID id) {
+        String base = "titles." + id;
+        if (data.isString(base)) {
+            return new TitleState(data.getString(base), DEFAULT_TITLE_RGB, false, true);
+        }
+        if (!data.isConfigurationSection(base)) return null;
+        String text = data.getString(base + ".text");
+        if (text == null || text.isEmpty()) return null;
+        return new TitleState(text, data.getInt(base + ".color", DEFAULT_TITLE_RGB),
+                data.getBoolean(base + ".bold", false), data.getBoolean(base + ".brackets", true));
+    }
+
+    private void setTitleState(UUID id, TitleState s) {
+        String base = "titles." + id;
+        data.set(base, null);
+        data.set(base + ".text", s.text());
+        data.set(base + ".color", s.rgb());
+        data.set(base + ".bold", s.bold());
+        data.set(base + ".brackets", s.brackets());
+        save();
+    }
+
+    private Component titleComponent(TitleState s) {
+        Component t = LegacyComponentSerializer.legacyAmpersand().deserialize(s.text())
+                .colorIfAbsent(TextColor.color(s.rgb()));
+        if (s.bold()) t = t.decorationIfAbsent(TextDecoration.BOLD, TextDecoration.State.TRUE);
+        if (s.brackets()) {
+            t = Component.empty()
+                    .append(Component.text("[", NamedTextColor.GRAY))
+                    .append(t)
+                    .append(Component.text("]", NamedTextColor.GRAY));
+        }
+        return t;
+    }
+
     private void unvan(Player p, String[] args) {
         if (args.length == 0) {
-            msg(p, "Kullanım: /unvan <yazı>  (renk için & kullan, kaldırmak için /unvan sil)", NamedTextColor.RED);
+            openTitleMenu(p);
             return;
         }
+        UUID id = p.getUniqueId();
         if (args[0].equalsIgnoreCase("sil")) {
-            data.set("titles." + p.getUniqueId(), null);
+            data.set("titles." + id, null);
             save();
             applyTitle(p);
             msg(p, "Unvanın kaldırıldı.", NamedTextColor.GRAY);
@@ -197,26 +258,138 @@ public class Fun implements TabExecutor, Listener {
             msg(p, "Unvan en fazla 16 karakter olabilir.", NamedTextColor.RED);
             return;
         }
-        data.set("titles." + p.getUniqueId(), raw);
-        save();
+        TitleState old = titleState(id);
+        setTitleState(id, new TitleState(raw,
+                old == null ? DEFAULT_TITLE_RGB : old.rgb(),
+                old != null && old.bold(),
+                old == null || old.brackets()));
         applyTitle(p);
-        msg(p, "Unvanın ayarlandı!", NamedTextColor.GREEN);
+        msg(p, "Unvanın ayarlandı! Rengi ve stili /unvan menüsünden değiştirebilirsin.", NamedTextColor.GREEN);
     }
 
-    private void applyTitle(Player p) {
-        String raw = data.getString("titles." + p.getUniqueId());
+    private ItemStack menuItem(Material m, String name, TextColor color, String... lore) {
+        ItemStack it = new ItemStack(m);
+        ItemMeta meta = it.getItemMeta();
+        meta.displayName(Component.text(name, color).decoration(TextDecoration.ITALIC, false));
+        if (lore.length > 0) {
+            List<Component> l = new ArrayList<>();
+            for (String line : lore) {
+                l.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+            }
+            meta.lore(l);
+        }
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    private void openTitleMenu(Player p) {
+        Inventory inv = Bukkit.createInventory(new TitleHolder(), 54,
+                Component.text("Unvan menüsü", NamedTextColor.DARK_PURPLE));
+        fillTitleMenu(inv, p.getUniqueId());
+        p.openInventory(inv);
+    }
+
+    private void fillTitleMenu(Inventory inv, UUID id) {
+        inv.clear();
+        TitleState st = titleState(id);
+        int rgb = st == null ? DEFAULT_TITLE_RGB : st.rgb();
+        for (int i = 0; i < TITLE_PRESETS.size(); i++) {
+            inv.setItem(i, menuItem(Material.NAME_TAG, TITLE_PRESETS.get(i), TextColor.color(rgb), "Tıkla: unvan yap"));
+        }
+        DyeColor[] dyes = DyeColor.values();
+        for (int i = 0; i < dyes.length; i++) {
+            inv.setItem(27 + i, menuItem(Material.valueOf(dyes[i].name() + "_DYE"),
+                    dyes[i].name().toLowerCase(Locale.ROOT).replace('_', ' '),
+                    TextColor.color(dyes[i].getColor().asRGB()), "Tıkla: unvan rengi"));
+        }
+        boolean bold = st != null && st.bold();
+        boolean br = st == null || st.brackets();
+        inv.setItem(45, menuItem(Material.BLAZE_POWDER, "Kalın yazı: " + (bold ? "açık" : "kapalı"),
+                NamedTextColor.YELLOW, "Tıkla: aç / kapat"));
+        inv.setItem(46, menuItem(Material.OAK_SIGN, "Köşeli parantez: " + (br ? "açık" : "kapalı"),
+                NamedTextColor.YELLOW, "Tıkla: aç / kapat"));
+        if (st != null) {
+            ItemStack prev = new ItemStack(Material.NAME_TAG);
+            ItemMeta pm = prev.getItemMeta();
+            pm.displayName(Component.empty().append(titleComponent(st)).append(Component.text(" Senin Adın"))
+                    .decoration(TextDecoration.ITALIC, false));
+            prev.setItemMeta(pm);
+            inv.setItem(49, prev);
+        } else {
+            inv.setItem(49, menuItem(Material.NAME_TAG, "Henüz unvanın yok", NamedTextColor.GRAY,
+                    "Yukarıdan bir unvan seç"));
+        }
+        inv.setItem(52, menuItem(Material.BARRIER, "Unvanı kaldır", NamedTextColor.RED));
+        inv.setItem(53, menuItem(Material.PAPER, "Kendi yazın için", NamedTextColor.AQUA,
+                "/unvan <yazı>  (& ile renk)"));
+    }
+
+    @EventHandler
+    public void onTitleDrag(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder() instanceof TitleHolder) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onTitleClick(InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder() instanceof TitleHolder)) return;
+        e.setCancelled(true);
+        if (!(e.getWhoClicked() instanceof Player p)) return;
+        Inventory top = e.getView().getTopInventory();
+        if (e.getClickedInventory() == null || e.getClickedInventory() != top) return;
+        int slot = e.getSlot();
+        UUID id = p.getUniqueId();
+        TitleState st = titleState(id);
+
+        if (slot >= 0 && slot < TITLE_PRESETS.size()) {
+            setTitleState(id, new TitleState(TITLE_PRESETS.get(slot),
+                    st == null ? DEFAULT_TITLE_RGB : st.rgb(),
+                    st != null && st.bold(),
+                    st == null || st.brackets()));
+        } else if (slot >= 27 && slot < 27 + DyeColor.values().length) {
+            if (st == null) {
+                msg(p, "Önce bir unvan seç.", NamedTextColor.RED);
+                return;
+            }
+            DyeColor d = DyeColor.values()[slot - 27];
+            setTitleState(id, new TitleState(st.text(), d.getColor().asRGB(), st.bold(), st.brackets()));
+        } else if (slot == 45) {
+            if (st == null) {
+                msg(p, "Önce bir unvan seç.", NamedTextColor.RED);
+                return;
+            }
+            setTitleState(id, new TitleState(st.text(), st.rgb(), !st.bold(), st.brackets()));
+        } else if (slot == 46) {
+            if (st == null) {
+                msg(p, "Önce bir unvan seç.", NamedTextColor.RED);
+                return;
+            }
+            setTitleState(id, new TitleState(st.text(), st.rgb(), st.bold(), !st.brackets()));
+        } else if (slot == 52) {
+            data.set("titles." + id, null);
+            save();
+        } else {
+            return;
+        }
+        applyTitle(p);
+        fillTitleMenu(top, id);
+    }
+
+    void applyTitle(Player p) {
+        TitleState st = titleState(p.getUniqueId());
+        boolean isAfk = afk.contains(p.getUniqueId());
         Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
         String tname = "unv" + p.getUniqueId().toString().replace("-", "").substring(0, 12);
         Team team = sb.getTeam(tname);
-        if (raw == null) {
+        if (st == null && !isAfk) {
             if (team != null) team.unregister();
             p.displayName(null);
             p.playerListName(null);
             return;
         }
         if (team == null) team = sb.registerNewTeam(tname);
-        Component title = LegacyComponentSerializer.legacyAmpersand().deserialize(raw);
-        Component prefix = Component.empty().append(title).append(Component.text(" "));
+        Component prefix = Component.empty();
+        if (isAfk) prefix = prefix.append(Component.text("[AFK] ", NamedTextColor.GRAY));
+        if (st != null) prefix = prefix.append(titleComponent(st)).append(Component.text(" "));
         team.prefix(prefix);
         team.addEntry(p.getName());
         Component full = Component.empty().append(prefix).append(Component.text(p.getName()));
@@ -579,8 +752,8 @@ public class Fun implements TabExecutor, Listener {
                 entry("/sablon", "Elindeki zırha şablon basar. Menüden madde ve şablon seç."),
                 entry("/etiket <isim>", "Yazdığın isimle isim etiketi verir. & ile renk.")));
         pages.add(join(
-                entry("/unvan <yazı>", "İsminin yanına unvan koyar (en fazla 16 harf)."),
-                entry("/unvan sil", "Unvanını kaldırır.")));
+                entry("/unvan", "Menü açar: hazır unvan, renk, kalın yazı ve köşeli parantez seç."),
+                entry("/unvan <yazı>", "Kendi yazınla unvan (16 harf, & ile renk). /unvan sil kaldırır.")));
         pages.add(join(
                 entry("/bayrak", "Menüden bayrak (banner) tasarla ve al."),
                 entry("/ilan <mesaj>", "Herkese büyük duyuru. Sadece operatör.")));
@@ -607,6 +780,15 @@ public class Fun implements TabExecutor, Listener {
         pages.add(join(
                 entry("/agro", "Sana agrolanmış tüm kurtların agrosunu sıfırlar."),
                 entry("/agro hepsi", "Herhangi bir oyuncuya agrolu tüm kurtları sıfırlar. Sadece operatör.")));
+        pages.add(join(
+                entry("/kafa", "Menüden bir bloğu kafana şapka yap."),
+                entry("/boya", "Elindeki deri zırhı menüden boyar. /boya #ff8800 de olur.")));
+        pages.add(join(
+                entry("/harita <isim>", "Elindeki haritaya isim verir."),
+                entry("/afk", "AFK etiketi koyar, hareket edince kalkar.")));
+        pages.add(join(
+                entry("/espri", "Herkese bir espri anlatır."),
+                entry("/olum", "Ölüm mesajını menüden veya kendi yazınla seç.")));
 
         p.openBook(Book.book(Component.text("Komutlar"), Component.text("Sunucu"), pages));
     }
