@@ -147,6 +147,13 @@ public class Fun implements TabExecutor, Listener {
         for (UUID id : new ArrayList<>(pets.keySet())) removePet(id, false);
     }
 
+    boolean isEvcil(UUID entityId) {
+        for (Pet pet : pets.values()) {
+            if (pet.mob().getUniqueId().equals(entityId)) return true;
+        }
+        return false;
+    }
+
     void save() {
         try {
             data.save(dataFile);
@@ -792,6 +799,9 @@ public class Fun implements TabExecutor, Listener {
         pages.add(join(
                 entry("/goat", "Menüden istediğin keçi borusunu (goat horn) al."),
                 entry("Keçi borusu çalınca", "Evcilleştirip isim verdiğin atın yanına ışınlanır.")));
+        pages.add(join(
+                entry("/kurt", "Kurt menüsü: saldırı, oturt, ışınla, ev noktası, parlat, iyileştir, tasma rengi, kaldır."),
+                entry("/kurt guven <oyuncu>", "Saldırı modunda kurtların dokunmayacağı oyuncu. /kurt guvensil ile kaldır.")));
 
         p.openBook(Book.book(Component.text("Komutlar"), Component.text("Sunucu"), pages));
     }

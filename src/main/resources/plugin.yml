@@ -1,5 +1,5 @@
 name: SablonPlugin
-version: 1.7
+version: 1.8
 main: com.sablon.SablonPlugin
 api-version: '1.21'
 description: Sablon, etiket, unvan, bayrak, efektler, evcil ve daha fazlasi.
@@ -76,6 +76,9 @@ commands:
   goat:
     description: Menuden keci borusu secersin
     usage: /goat
+  kurt:
+    description: Kurtlarini yonetme menusu
+    usage: /kurt [guven|guvensil <oyuncu>]
   olum:
     description: Olum mesajini secersin
     usage: /olum [mesaj|sil]
