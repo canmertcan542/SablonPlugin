@@ -539,7 +539,7 @@ public class Fun implements TabExecutor, Listener {
                 boolean match = all ? (target instanceof Player) : (target != null && target.equals(p));
                 if (!match) continue;
                 wolf.setTarget(null);
-                wolf.setAnger(0);
+                wolf.setAngry(false);
                 count++;
             }
         }
