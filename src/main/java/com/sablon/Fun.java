@@ -11,6 +11,7 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -18,9 +19,11 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
+import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -50,7 +53,7 @@ public class Fun implements TabExecutor, Listener {
 
     private static final String[] COMMANDS = {
             "unvan", "ilan", "gununsozu", "koordinat", "konfeti", "hayalet", "ask",
-            "gokkusagi", "kivilcim", "ates", "dans", "ruzgar", "evcil", "komutlar"
+            "gokkusagi", "kivilcim", "ates", "dans", "ruzgar", "evcil", "komutlar", "agro"
     };
 
     private static final List<String> QUOTES = List.of(
@@ -168,6 +171,7 @@ public class Fun implements TabExecutor, Listener {
             case "ruzgar" -> ruzgar(p);
             case "evcil" -> evcil(p, args);
             case "komutlar" -> komutlar(p);
+            case "agro" -> agro(p, args);
             default -> { return false; }
         }
         return true;
@@ -520,6 +524,32 @@ public class Fun implements TabExecutor, Listener {
         }
     }
 
+    // ---------------------------------------------------------------- /agro
+
+    private void agro(Player p, String[] args) {
+        boolean all = args.length > 0 && args[0].equalsIgnoreCase("hepsi");
+        if (all && !p.hasPermission("sablon.agro")) {
+            msg(p, "/agro hepsi sadece operatörlere özel.", NamedTextColor.RED);
+            return;
+        }
+        int count = 0;
+        for (World w : Bukkit.getWorlds()) {
+            for (Wolf wolf : w.getEntitiesByClass(Wolf.class)) {
+                LivingEntity target = wolf.getTarget();
+                boolean match = all ? (target instanceof Player) : (target != null && target.equals(p));
+                if (!match) continue;
+                wolf.setTarget(null);
+                wolf.setAnger(0);
+                count++;
+            }
+        }
+        if (count == 0) {
+            msg(p, "Sana agrolanmış kurt bulunamadı.", NamedTextColor.GRAY);
+        } else {
+            msg(p, count + " kurdun agrosu sıfırlandı.", NamedTextColor.GREEN);
+        }
+    }
+
     // ---------------------------------------------------------------- /komutlar (kitap)
 
     private Component entry(String cmd, String desc) {
@@ -574,6 +604,9 @@ public class Fun implements TabExecutor, Listener {
                 entry("/dans", "Karakterin dönerek dans eder."),
                 entry("/ruzgar", "Etrafında rüzgar fırtınası."),
                 entry("/komutlar", "Bu kitabı açar.")));
+        pages.add(join(
+                entry("/agro", "Sana agrolanmış tüm kurtların agrosunu sıfırlar."),
+                entry("/agro hepsi", "Herhangi bir oyuncuya agrolu tüm kurtları sıfırlar. Sadece operatör.")));
 
         p.openBook(Book.book(Component.text("Komutlar"), Component.text("Sunucu"), pages));
     }
