@@ -240,7 +240,6 @@ public class WolfMenu implements TabExecutor, Listener {
 
         inv.setItem(28, item(Material.SPECTRAL_ARROW, "Kurtları parlat (10 sn)", NamedTextColor.YELLOW,
                 "Nerede olduklarını görmek için."));
-        inv.setItem(29, item(Material.GOLDEN_APPLE, "Hepsini iyileştir", NamedTextColor.YELLOW));
         inv.setItem(30, item(Material.RED_DYE, "Tasma rengi", NamedTextColor.YELLOW,
                 "Hepsinin tasmasını aynı renk yapar."));
         inv.setItem(31, item(Material.WRITABLE_BOOK, "Güvenilenler (" + names.size() + ")", NamedTextColor.YELLOW,
@@ -388,11 +387,6 @@ public class WolfMenu implements TabExecutor, Listener {
                     for (Wolf w : wolves) if (w.isValid()) w.setGlowing(false);
                 }, 200L);
                 msg(p, wolves.size() + " kurt 10 saniye parlayacak.", NamedTextColor.YELLOW);
-            }
-            case 29 -> {
-                List<Wolf> wolves = owned(p);
-                for (Wolf w : wolves) w.setHealth(w.getMaxHealth());
-                msg(p, wolves.size() + " kurt iyileştirildi.", NamedTextColor.GREEN);
             }
             case 30 -> {
                 Bukkit.getScheduler().runTask(plugin, () -> openCollar(p));
