@@ -9,7 +9,11 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.Registry;
 import org.bukkit.MusicInstrument;
 import org.bukkit.NamespacedKey;
@@ -17,16 +21,21 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -95,6 +104,7 @@ public class Extra implements TabExecutor, Listener {
     private final NamespacedKey hatKey;
     private final Random rnd = new Random();
     private final Map<UUID, Long> lastJoke = new HashMap<>();
+    private final Map<UUID, Long> lastHorn = new HashMap<>();
 
     public Extra(JavaPlugin plugin, Fun fun) {
         this.plugin = plugin;
@@ -177,6 +187,53 @@ public class Extra implements TabExecutor, Listener {
                 .decoration(TextDecoration.ITALIC, false));
         it.setItemMeta(meta);
         return it;
+    }
+
+    // ---------------------------------------------------------------- keçi borusu: evcil atı çağır
+
+    @EventHandler
+    public void onGoatHorn(PlayerInteractEvent e) {
+        Action a = e.getAction();
+        if (a != Action.RIGHT_CLICK_AIR && a != Action.RIGHT_CLICK_BLOCK) return;
+        if (e.getHand() != EquipmentSlot.HAND && e.getHand() != EquipmentSlot.OFF_HAND) return;
+        ItemStack it = e.getItem();
+        if (it == null || it.getType() != Material.GOAT_HORN) return;
+        if (e.useItemInHand() == Event.Result.DENY) return;
+        Player p = e.getPlayer();
+        if (a == Action.RIGHT_CLICK_BLOCK && e.getClickedBlock() != null
+                && e.getClickedBlock().getType().isInteractable() && !p.isSneaking()) return;
+
+        long now = System.currentTimeMillis();
+        Long last = lastHorn.get(p.getUniqueId());
+        if (last != null && now - last < 7000) return; // borunun kendi bekleme süresi
+        lastHorn.put(p.getUniqueId(), now);
+
+        int count = 0;
+        String lastName = null;
+        Location dest = p.getLocation();
+        for (World w : Bukkit.getWorlds()) {
+            for (AbstractHorse h : w.getEntitiesByClass(AbstractHorse.class)) {
+                if (!h.isTamed() || h.customName() == null) continue;
+                if (!p.getUniqueId().equals(h.getOwnerUniqueId())) continue;
+                if (!h.getPassengers().isEmpty()) continue;
+                h.getWorld().spawnParticle(Particle.CLOUD, h.getLocation().add(0, 1, 0), 10, 0.4, 0.5, 0.4, 0.02);
+                if (h.teleport(dest)) {
+                    count++;
+                    lastName = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                            .plainText().serialize(h.customName());
+                    h.getWorld().spawnParticle(Particle.CLOUD, dest.clone().add(0, 1, 0), 10, 0.4, 0.5, 0.4, 0.02);
+                    h.getWorld().playSound(dest, Sound.ENTITY_HORSE_AMBIENT, 1f, 1f);
+                }
+            }
+        }
+        if (count == 0) {
+            msg(p, "Evcil ve isim verdiğin atın bulunamadı (çok uzakta ya da yüklü olmayan bir bölgede olabilir).",
+                    NamedTextColor.GRAY);
+        } else if (count == 1) {
+            msg(p, lastName + " yanına geldi!", NamedTextColor.GREEN);
+        } else {
+            msg(p, count + " atın yanına geldi!", NamedTextColor.GREEN);
+        }
     }
 
     // ---------------------------------------------------------------- /kafa

@@ -1,5 +1,5 @@
 name: SablonPlugin
-version: 1.6
+version: 1.7
 main: com.sablon.SablonPlugin
 api-version: '1.21'
 description: Sablon, etiket, unvan, bayrak, efektler, evcil ve daha fazlasi.
