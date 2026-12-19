@@ -781,7 +781,7 @@ public class Fun implements TabExecutor, Listener {
                 entry("/agro", "Sana agrolanmış tüm kurtların agrosunu sıfırlar."),
                 entry("/agro hepsi", "Herhangi bir oyuncuya agrolu tüm kurtları sıfırlar. Sadece operatör.")));
         pages.add(join(
-                entry("/kafa", "Menüden bir bloğu kafana şapka yap."),
+                entry("/kafa", "Elindeki eşyayı kafana takar."),
                 entry("/boya", "Elindeki deri zırhı menüden boyar. /boya #ff8800 de olur.")));
         pages.add(join(
                 entry("/harita <isim>", "Elindeki haritaya isim verir."),

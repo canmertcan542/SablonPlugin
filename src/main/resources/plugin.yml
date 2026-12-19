@@ -1,5 +1,5 @@
 name: SablonPlugin
-version: 1.5
+version: 1.6
 main: com.sablon.SablonPlugin
 api-version: '1.21'
 description: Sablon, etiket, unvan, bayrak, efektler, evcil ve daha fazlasi.
@@ -59,7 +59,7 @@ commands:
     description: Sana agrolanmis kurtlarin agrosunu sifirlar
     usage: /agro [hepsi]
   kafa:
-    description: Menuden kafana blok tak
+    description: Elindeki esyayi kafana takar
     usage: /kafa
   boya:
     description: Deri zirhi boyar

@@ -49,13 +49,7 @@ public class Extra implements TabExecutor, Listener {
 
     private static final String[] COMMANDS = {"kafa", "boya", "harita", "afk", "espri", "olum", "goat"};
 
-    private static final List<Material> HATS = List.of(
-            Material.CARVED_PUMPKIN, Material.JACK_O_LANTERN, Material.PUMPKIN, Material.MELON,
-            Material.HAY_BLOCK, Material.BOOKSHELF, Material.GLASS, Material.SPONGE,
-            Material.SLIME_BLOCK, Material.HONEY_BLOCK, Material.CRAFTING_TABLE, Material.FURNACE,
-            Material.NOTE_BLOCK, Material.TARGET, Material.LANTERN, Material.SEA_LANTERN,
-            Material.TNT, Material.GOLD_BLOCK, Material.DIAMOND_BLOCK, Material.EMERALD_BLOCK,
-            Material.BEACON);
+
 
     private static final List<String> DEATH_PRESETS = List.of(
             "yerçekimine yenildi",
@@ -117,6 +111,7 @@ public class Extra implements TabExecutor, Listener {
             }
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> sweepHats(), 100L, 40L);
     }
 
     private void msg(CommandSender s, String text, NamedTextColor color) {
@@ -145,7 +140,7 @@ public class Extra implements TabExecutor, Listener {
             return true;
         }
         switch (cmd.getName().toLowerCase(Locale.ROOT)) {
-            case "kafa" -> openHatMenu(p);
+            case "kafa" -> kafa(p);
             case "boya" -> boya(p, args);
             case "harita" -> harita(p, args);
             case "afk" -> afk(p);
@@ -191,47 +186,42 @@ public class Extra implements TabExecutor, Listener {
                 && it.getItemMeta().getPersistentDataContainer().has(hatKey, PersistentDataType.BYTE);
     }
 
-    private void openHatMenu(Player p) {
-        Inventory inv = Bukkit.createInventory(new MenuHolder("kafa"), 27,
-                Component.text("Kafana ne takalım?", NamedTextColor.DARK_PURPLE));
-        for (int i = 0; i < HATS.size(); i++) {
-            Material m = HATS.get(i);
-            inv.setItem(i, item(m, pretty(m.name()), NamedTextColor.YELLOW, "Tıkla: kafana tak"));
-        }
-        inv.setItem(26, item(Material.BARRIER, "Şapkayı çıkar", NamedTextColor.RED));
-        p.openInventory(inv);
-    }
-
     private String pretty(String s) {
         return s.toLowerCase(Locale.ROOT).replace('_', ' ');
     }
 
-    private void wearHat(Player p, Material m) {
+    // Elindeki 1 adet eşyayı kafana takar (gerçek eşya, kopyalanmaz)
+    private void kafa(Player p) {
         PlayerInventory inv = p.getInventory();
-        ItemStack old = inv.getHelmet();
-        if (old != null && !old.getType().isAir() && !isHat(old)) {
-            if (inv.firstEmpty() == -1) {
-                msg(p, "Envanterin dolu, kaskını koyacak yer yok!", NamedTextColor.RED);
-                return;
-            }
-            inv.addItem(old);
+        ItemStack hand = inv.getItemInMainHand();
+        if (hand.getType().isAir()) {
+            msg(p, "Kafana takmak için elinde bir eşya tutmalısın!", NamedTextColor.RED);
+            return;
         }
-        ItemStack hat = new ItemStack(m);
-        ItemMeta meta = hat.getItemMeta();
-        meta.displayName(Component.text("Şapka", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
-        meta.getPersistentDataContainer().set(hatKey, PersistentDataType.BYTE, (byte) 1);
-        hat.setItemMeta(meta);
-        inv.setHelmet(hat);
-        msg(p, pretty(m.name()) + " şapkan hazır!", NamedTextColor.GREEN);
+        ItemStack one = hand.clone();
+        one.setAmount(1);
+        ItemStack old = inv.getHelmet();
+
+        if (hand.getAmount() <= 1) {
+            inv.setItemInMainHand(null);
+        } else {
+            hand.setAmount(hand.getAmount() - 1);
+            inv.setItemInMainHand(hand);
+        }
+        inv.setHelmet(one);
+        if (old != null && !old.getType().isAir()) {
+            inv.addItem(old).values().forEach(i -> p.getWorld().dropItemNaturally(p.getLocation(), i));
+        }
+        msg(p, pretty(one.getType().name()) + " kafana takıldı!", NamedTextColor.GREEN);
     }
 
-    private void removeHat(Player p) {
-        PlayerInventory inv = p.getInventory();
-        if (isHat(inv.getHelmet())) {
-            inv.setHelmet(null);
-            msg(p, "Şapkan çıkarıldı.", NamedTextColor.GRAY);
-        } else {
-            msg(p, "Zaten şapkan yok.", NamedTextColor.GRAY);
+    // Eski sürümden kalan sahte şapkaları (ve kopyalarını) temizler
+    private void sweepHats() {
+        for (Player pl : Bukkit.getOnlinePlayers()) {
+            PlayerInventory inv = pl.getInventory();
+            for (int i = 0; i < inv.getSize(); i++) {
+                if (isHat(inv.getItem(i))) inv.setItem(i, null);
+            }
         }
     }
 
@@ -465,20 +455,6 @@ public class Extra implements TabExecutor, Listener {
         int slot = e.getSlot();
 
         switch (holder.type) {
-            case "kafa" -> {
-                if (slot == 26) {
-                    Bukkit.getScheduler().runTask(plugin, () -> {
-                        p.closeInventory();
-                        removeHat(p);
-                    });
-                } else if (slot >= 0 && slot < HATS.size()) {
-                    Material m = HATS.get(slot);
-                    Bukkit.getScheduler().runTask(plugin, () -> {
-                        p.closeInventory();
-                        wearHat(p, m);
-                    });
-                }
-            }
             case "boya" -> {
                 DyeColor[] dyes = DyeColor.values();
                 if (slot >= 0 && slot < dyes.length) {
