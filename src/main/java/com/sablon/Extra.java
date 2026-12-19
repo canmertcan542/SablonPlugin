@@ -10,6 +10,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
+import org.bukkit.Registry;
+import org.bukkit.MusicInstrument;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -31,6 +33,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.inventory.meta.MusicInstrumentMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -44,7 +47,7 @@ import java.util.UUID;
 
 public class Extra implements TabExecutor, Listener {
 
-    private static final String[] COMMANDS = {"kafa", "boya", "harita", "afk", "espri", "olum"};
+    private static final String[] COMMANDS = {"kafa", "boya", "harita", "afk", "espri", "olum", "goat"};
 
     private static final List<Material> HATS = List.of(
             Material.CARVED_PUMPKIN, Material.JACK_O_LANTERN, Material.PUMPKIN, Material.MELON,
@@ -148,9 +151,37 @@ public class Extra implements TabExecutor, Listener {
             case "afk" -> afk(p);
             case "espri" -> espri(p);
             case "olum" -> olum(p, args);
+            case "goat" -> openGoatMenu(p);
             default -> { return false; }
         }
         return true;
+    }
+
+    // ---------------------------------------------------------------- /goat
+
+    private static final List<String> GOAT_HORNS = List.of(
+            "ponder", "sing", "seek", "feel", "admire", "call", "yearn", "dream");
+
+    private void openGoatMenu(Player p) {
+        Inventory inv = Bukkit.createInventory(new MenuHolder("goat"), 9,
+                Component.text("Keçi borusu seç", NamedTextColor.DARK_PURPLE));
+        for (int i = 0; i < GOAT_HORNS.size(); i++) {
+            ItemStack horn = hornItem(GOAT_HORNS.get(i));
+            if (horn != null) inv.setItem(i, horn);
+        }
+        p.openInventory(inv);
+    }
+
+    private ItemStack hornItem(String name) {
+        MusicInstrument inst = Registry.INSTRUMENT.get(NamespacedKey.minecraft(name + "_goat_horn"));
+        if (inst == null) return null;
+        ItemStack it = new ItemStack(Material.GOAT_HORN);
+        MusicInstrumentMeta meta = (MusicInstrumentMeta) it.getItemMeta();
+        meta.setInstrument(inst);
+        meta.displayName(Component.text(name + " goat horn", NamedTextColor.YELLOW)
+                .decoration(TextDecoration.ITALIC, false));
+        it.setItemMeta(meta);
+        return it;
     }
 
     // ---------------------------------------------------------------- /kafa
@@ -466,6 +497,18 @@ public class Extra implements TabExecutor, Listener {
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         p.closeInventory();
                         applyDye(p, null);
+                    });
+                }
+            }
+            case "goat" -> {
+                if (slot >= 0 && slot < GOAT_HORNS.size()) {
+                    ItemStack horn = hornItem(GOAT_HORNS.get(slot));
+                    if (horn == null) return;
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        p.closeInventory();
+                        p.getInventory().addItem(horn).values()
+                                .forEach(i -> p.getWorld().dropItemNaturally(p.getLocation(), i));
+                        msg(p, "Keçi borusu verildi!", NamedTextColor.GREEN);
                     });
                 }
             }

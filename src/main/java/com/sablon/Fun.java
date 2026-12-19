@@ -789,6 +789,8 @@ public class Fun implements TabExecutor, Listener {
         pages.add(join(
                 entry("/espri", "Herkese bir espri anlatır."),
                 entry("/olum", "Ölüm mesajını menüden veya kendi yazınla seç.")));
+        pages.add(join(
+                entry("/goat", "Menüden istediğin keçi borusunu (goat horn) al.")));
 
         p.openBook(Book.book(Component.text("Komutlar"), Component.text("Sunucu"), pages));
     }
