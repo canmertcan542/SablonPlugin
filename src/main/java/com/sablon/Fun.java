@@ -130,6 +130,16 @@ public class Fun implements TabExecutor, Listener {
     public void register() {
         plugin.getDataFolder().mkdirs();
         dataFile = new File(plugin.getDataFolder(), "data.yml");
+        if (!dataFile.exists()) {
+            File old = new File(plugin.getDataFolder().getParentFile(), "SablonPlugin/data.yml");
+            if (old.exists()) {
+                try {
+                    java.nio.file.Files.copy(old.toPath(), dataFile.toPath());
+                } catch (IOException ignored) {
+                    // eski veri tasinamazsa sifirdan baslar
+                }
+            }
+        }
         data = dataFile.exists() ? YamlConfiguration.loadConfiguration(dataFile) : new YamlConfiguration();
         for (String n : COMMANDS) {
             PluginCommand c = plugin.getCommand(n);
@@ -162,8 +172,8 @@ public class Fun implements TabExecutor, Listener {
         }
     }
 
-    private void msg(CommandSender s, String text, NamedTextColor color) {
-        s.sendMessage(Component.text("[Eğlence] ", NamedTextColor.GOLD).append(Component.text(text, color)));
+    private void msg(String tag, CommandSender s, String text, NamedTextColor color) {
+        s.sendMessage(Component.text("[" + tag + "] ", NamedTextColor.GOLD).append(Component.text(text, color)));
     }
 
     // ---------------------------------------------------------------- komutlar
@@ -256,13 +266,13 @@ public class Fun implements TabExecutor, Listener {
             data.set("titles." + id, null);
             save();
             applyTitle(p);
-            msg(p, "Unvanın kaldırıldı.", NamedTextColor.GRAY);
+            msg("Unvan", p, "Unvanın kaldırıldı.", NamedTextColor.GRAY);
             return;
         }
         String raw = String.join(" ", args);
         String plain = raw.replaceAll("(?i)&[0-9a-fk-or]", "");
         if (plain.length() > 16) {
-            msg(p, "Unvan en fazla 16 karakter olabilir.", NamedTextColor.RED);
+            msg("Unvan", p, "Unvan en fazla 16 karakter olabilir.", NamedTextColor.RED);
             return;
         }
         TitleState old = titleState(id);
@@ -271,7 +281,7 @@ public class Fun implements TabExecutor, Listener {
                 old != null && old.bold(),
                 old == null || old.brackets()));
         applyTitle(p);
-        msg(p, "Unvanın ayarlandı! Rengi ve stili /unvan menüsünden değiştirebilirsin.", NamedTextColor.GREEN);
+        msg("Unvan", p, "Unvanın ayarlandı! Rengi ve stili /unvan menüsünden değiştirebilirsin.", NamedTextColor.GREEN);
     }
 
     private ItemStack menuItem(Material m, String name, TextColor color, String... lore) {
@@ -354,20 +364,20 @@ public class Fun implements TabExecutor, Listener {
                     st == null || st.brackets()));
         } else if (slot >= 27 && slot < 27 + DyeColor.values().length) {
             if (st == null) {
-                msg(p, "Önce bir unvan seç.", NamedTextColor.RED);
+                msg("Unvan", p, "Önce bir unvan seç.", NamedTextColor.RED);
                 return;
             }
             DyeColor d = DyeColor.values()[slot - 27];
             setTitleState(id, new TitleState(st.text(), d.getColor().asRGB(), st.bold(), st.brackets()));
         } else if (slot == 45) {
             if (st == null) {
-                msg(p, "Önce bir unvan seç.", NamedTextColor.RED);
+                msg("Unvan", p, "Önce bir unvan seç.", NamedTextColor.RED);
                 return;
             }
             setTitleState(id, new TitleState(st.text(), st.rgb(), !st.bold(), st.brackets()));
         } else if (slot == 46) {
             if (st == null) {
-                msg(p, "Önce bir unvan seç.", NamedTextColor.RED);
+                msg("Unvan", p, "Önce bir unvan seç.", NamedTextColor.RED);
                 return;
             }
             setTitleState(id, new TitleState(st.text(), st.rgb(), st.bold(), !st.brackets()));
@@ -421,11 +431,11 @@ public class Fun implements TabExecutor, Listener {
 
     private boolean ilan(CommandSender sender, String[] args) {
         if (!sender.hasPermission("sablon.ilan")) {
-            msg(sender, "Bu komut sadece operatörlere özel.", NamedTextColor.RED);
+            msg("Duyuru", sender, "Bu komut sadece operatörlere özel.", NamedTextColor.RED);
             return true;
         }
         if (args.length == 0) {
-            msg(sender, "Kullanım: /ilan <mesaj>", NamedTextColor.RED);
+            msg("Duyuru", sender, "Kullanım: /ilan <mesaj>", NamedTextColor.RED);
             return true;
         }
         Component text = LegacyComponentSerializer.legacyAmpersand().deserialize(String.join(" ", args));
@@ -610,35 +620,35 @@ public class Fun implements TabExecutor, Listener {
 
     private void evcil(Player p, String[] args) {
         if (args.length == 0) {
-            msg(p, "Kullanım: /evcil <canlı> [süre]  (süre dakika, en fazla 10; örn. 5 veya 30s)", NamedTextColor.RED);
-            msg(p, "Canlılar: " + String.join(", ", PET_TYPES.keySet()), NamedTextColor.GRAY);
+            msg("Evcil", p, "Kullanım: /evcil <canlı> [süre]  (süre dakika, en fazla 10; örn. 5 veya 30s)", NamedTextColor.RED);
+            msg("Evcil", p, "Canlılar: " + String.join(", ", PET_TYPES.keySet()), NamedTextColor.GRAY);
             return;
         }
         if (args[0].equalsIgnoreCase("sil")) {
             if (pets.containsKey(p.getUniqueId())) {
                 removePet(p.getUniqueId(), true);
-                msg(p, "Evcilin gitti.", NamedTextColor.GRAY);
+                msg("Evcil", p, "Evcilin gitti.", NamedTextColor.GRAY);
             } else {
-                msg(p, "Zaten evcilin yok.", NamedTextColor.GRAY);
+                msg("Evcil", p, "Zaten evcilin yok.", NamedTextColor.GRAY);
             }
             return;
         }
         String key = args[0].toLowerCase(Locale.ROOT);
         EntityType type = PET_TYPES.get(key);
         if (type == null) {
-            msg(p, "Geçersiz canlı! Seçenekler: " + String.join(", ", PET_TYPES.keySet()), NamedTextColor.RED);
+            msg("Evcil", p, "Geçersiz canlı! Seçenekler: " + String.join(", ", PET_TYPES.keySet()), NamedTextColor.RED);
             return;
         }
         int secs = 300;
         if (args.length >= 2) {
             secs = parseSeconds(args[1]);
             if (secs < 0) {
-                msg(p, "Geçersiz süre! Örnek: 5 (dakika) veya 30s (saniye)", NamedTextColor.RED);
+                msg("Evcil", p, "Geçersiz süre! Örnek: 5 (dakika) veya 30s (saniye)", NamedTextColor.RED);
                 return;
             }
             if (secs > 600) {
                 secs = 600;
-                msg(p, "En fazla 10 dakika olabilir, süre 10 dakikaya ayarlandı.", NamedTextColor.YELLOW);
+                msg("Evcil", p, "En fazla 10 dakika olabilir, süre 10 dakikaya ayarlandı.", NamedTextColor.YELLOW);
             }
             if (secs < 10) secs = 10;
         }
@@ -647,7 +657,7 @@ public class Fun implements TabExecutor, Listener {
         var ent = p.getWorld().spawnEntity(p.getLocation(), type);
         if (!(ent instanceof Mob mob)) {
             ent.remove();
-            msg(p, "Bu canlı oluşturulamadı.", NamedTextColor.RED);
+            msg("Evcil", p, "Bu canlı oluşturulamadı.", NamedTextColor.RED);
             return;
         }
         mob.setInvulnerable(true);
@@ -675,7 +685,7 @@ public class Fun implements TabExecutor, Listener {
                 }
                 if (System.currentTimeMillis() >= endAt) {
                     removePet(id, true);
-                    msg(p, "Evcilin gitti, süre doldu.", NamedTextColor.GRAY);
+                    msg("Evcil", p, "Evcilin gitti, süre doldu.", NamedTextColor.GRAY);
                     return;
                 }
                 if (mob.getTarget() != null) mob.setTarget(null);
@@ -689,7 +699,7 @@ public class Fun implements TabExecutor, Listener {
             }
         }.runTaskTimer(plugin, 10L, 10L);
         pets.put(id, new Pet(mob, task));
-        msg(p, "Evcilin geldi! (" + (secs >= 60 ? (secs / 60) + " dk" : secs + " sn")
+        msg("Evcil", p, "Evcilin geldi! (" + (secs >= 60 ? (secs / 60) + " dk" : secs + " sn")
                 + ") Silmek için /evcil sil", NamedTextColor.GREEN);
     }
 
@@ -709,7 +719,7 @@ public class Fun implements TabExecutor, Listener {
     private void agro(Player p, String[] args) {
         boolean all = args.length > 0 && args[0].equalsIgnoreCase("hepsi");
         if (all && !p.hasPermission("sablon.agro")) {
-            msg(p, "/agro hepsi sadece operatörlere özel.", NamedTextColor.RED);
+            msg("Agro", p, "/agro hepsi sadece operatörlere özel.", NamedTextColor.RED);
             return;
         }
         int count = 0;
@@ -724,9 +734,9 @@ public class Fun implements TabExecutor, Listener {
             }
         }
         if (count == 0) {
-            msg(p, "Sana agrolanmış kurt bulunamadı.", NamedTextColor.GRAY);
+            msg("Agro", p, "Sana agrolanmış kurt bulunamadı.", NamedTextColor.GRAY);
         } else {
-            msg(p, count + " kurdun agrosu sıfırlandı.", NamedTextColor.GREEN);
+            msg("Agro", p, count + " kurdun agrosu sıfırlandı.", NamedTextColor.GREEN);
         }
     }
 

@@ -87,11 +87,11 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
             return giveNameTag(p, args);
         }
         if (!p.hasPermission("sablon.use")) {
-            msg(p, "Bu komut icin iznin yok.", NamedTextColor.RED);
+            msg("Zırh", p, "Bu komut icin iznin yok.", NamedTextColor.RED);
             return true;
         }
         if (!holdingArmor(p)) {
-            msg(p, "Elinde bir zirh parcasi tutmalisin!", NamedTextColor.RED);
+            msg("Zırh", p, "Elinde bir zirh parcasi tutmalisin!", NamedTextColor.RED);
             return true;
         }
         // /sablon <madde> <sablon> -> direkt uygula
@@ -103,7 +103,7 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
         if (args.length == 1) {
             String mat = normalize(args[0]);
             if (!MATERIALS.containsKey(mat)) {
-                msg(p, "Gecersiz madde! Secenekler: " + String.join(", ", MATERIALS.keySet()), NamedTextColor.RED);
+                msg("Zırh", p, "Gecersiz madde! Secenekler: " + String.join(", ", MATERIALS.keySet()), NamedTextColor.RED);
                 return true;
             }
             openPatternGui(p, mat);
@@ -115,11 +115,11 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
 
     private boolean giveNameTag(Player p, String[] args) {
         if (!p.hasPermission("sablon.etiket")) {
-            msg(p, "Bu komut icin iznin yok.", NamedTextColor.RED);
+            msg("Etiket", p, "Bu komut icin iznin yok.", NamedTextColor.RED);
             return true;
         }
         if (args.length == 0) {
-            msg(p, "Kullanim: /etiket <isim>  (renk icin & kullanabilirsin)", NamedTextColor.RED);
+            msg("Etiket", p, "Kullanim: /etiket <isim>  (renk icin & kullanabilirsin)", NamedTextColor.RED);
             return true;
         }
         String name = String.join(" ", args);
@@ -130,7 +130,7 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
         tag.setItemMeta(meta);
         Map<Integer, ItemStack> left = p.getInventory().addItem(tag);
         left.values().forEach(i -> p.getWorld().dropItemNaturally(p.getLocation(), i));
-        msg(p, "Isim etiketi verildi: " + name, NamedTextColor.GREEN);
+        msg("Etiket", p, "Isim etiketi verildi: " + name, NamedTextColor.GREEN);
         return true;
     }
 
@@ -205,7 +205,7 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
     private void apply(Player p, String matRaw, String patRaw) {
         ItemStack item = p.getInventory().getItemInMainHand();
         if (!(item.getItemMeta() instanceof ArmorMeta meta)) {
-            msg(p, "Elinde bir zirh parcasi tutmalisin!", NamedTextColor.RED);
+            msg("Zırh", p, "Elinde bir zirh parcasi tutmalisin!", NamedTextColor.RED);
             return;
         }
         String matKey = normalize(matRaw);
@@ -214,19 +214,19 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
         TrimMaterial tm = MATERIALS.containsKey(matKey)
                 ? Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft(matKey)) : null;
         if (tm == null) {
-            msg(p, "Gecersiz madde! Secenekler: " + String.join(", ", MATERIALS.keySet()), NamedTextColor.RED);
+            msg("Zırh", p, "Gecersiz madde! Secenekler: " + String.join(", ", MATERIALS.keySet()), NamedTextColor.RED);
             return;
         }
         TrimPattern tp = Registry.TRIM_PATTERN.get(NamespacedKey.minecraft(patKey));
         if (tp == null) {
-            msg(p, "Gecersiz sablon! Secenekler: " + String.join(", ", PATTERNS), NamedTextColor.RED);
+            msg("Zırh", p, "Gecersiz sablon! Secenekler: " + String.join(", ", PATTERNS), NamedTextColor.RED);
             return;
         }
 
         meta.setTrim(new ArmorTrim(tm, tp));
         item.setItemMeta(meta);
         p.getInventory().setItemInMainHand(item);
-        msg(p, "Sablon basildi: " + patKey + " (" + matKey + ")", NamedTextColor.GREEN);
+        msg("Zırh", p, "Sablon basildi: " + patKey + " (" + matKey + ")", NamedTextColor.GREEN);
     }
 
     private boolean holdingArmor(Player p) {
@@ -237,8 +237,8 @@ public class SablonPlugin extends JavaPlugin implements Listener, TabExecutor {
         return s.trim().toLowerCase(Locale.ROOT).replace(' ', '_');
     }
 
-    private void msg(Player p, String text, NamedTextColor color) {
-        p.sendMessage(Component.text("[Sablon] ", NamedTextColor.GOLD)
+    private void msg(String tag, Player p, String text, NamedTextColor color) {
+        p.sendMessage(Component.text("[" + tag + "] ", NamedTextColor.GOLD)
                 .append(Component.text(text, color)));
     }
 

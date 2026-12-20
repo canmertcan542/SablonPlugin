@@ -104,6 +104,44 @@ public class WolfMenu implements TabExecutor, Listener {
         return list;
     }
 
+    private boolean safeSpot(Location l) {
+        org.bukkit.block.Block feet = l.getBlock();
+        org.bukkit.block.Block head = feet.getRelative(0, 1, 0);
+        org.bukkit.block.Block below = feet.getRelative(0, -1, 0);
+        return feet.isPassable() && !feet.isLiquid() && head.isPassable() && !head.isLiquid()
+                && !below.isPassable() && !below.isLiquid();
+    }
+
+    // Kurtları merkez etrafındaki 5x5 alana, güvenli noktalara dağıtarak ışınlar
+    private int spreadTp(List<Wolf> wolves, Location center) {
+        if (wolves.isEmpty()) return 0;
+        List<Location> spots = new ArrayList<>();
+        int[] dys = {0, 1, -1, 2, -2};
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy : dys) {
+                    Location l = new Location(center.getWorld(),
+                            center.getBlockX() + dx + 0.5, center.getBlockY() + dy, center.getBlockZ() + dz + 0.5,
+                            center.getYaw(), 0f);
+                    if (safeSpot(l)) {
+                        spots.add(l);
+                        break;
+                    }
+                }
+            }
+        }
+        java.util.Collections.shuffle(spots);
+        if (spots.isEmpty()) spots.add(center);
+        int ok = 0;
+        int i = 0;
+        for (Wolf w : wolves) {
+            Location dest = spots.get(i % spots.size());
+            i++;
+            if (tp(w, dest)) ok++;
+        }
+        return ok;
+    }
+
     private boolean tp(Wolf w, Location dest) {
         UUID id = w.getUniqueId();
         bypass.add(id);
@@ -354,9 +392,7 @@ public class WolfMenu implements TabExecutor, Listener {
             }
             case 14 -> {
                 List<Wolf> wolves = owned(p);
-                Location dest = p.getLocation();
-                int ok = 0;
-                for (Wolf w : wolves) if (tp(w, dest)) ok++;
+                int ok = spreadTp(wolves, p.getLocation());
                 msg(p, ok + " kurt yanına ışınlandı.", NamedTextColor.GREEN);
             }
             case 15 -> {
@@ -366,8 +402,7 @@ public class WolfMenu implements TabExecutor, Listener {
                     return;
                 }
                 List<Wolf> wolves = owned(p);
-                int ok = 0;
-                for (Wolf w : wolves) if (tp(w, home)) ok++;
+                int ok = spreadTp(wolves, home);
                 msg(p, ok + " kurt eve ışınlandı.", NamedTextColor.GREEN);
             }
             case 16 -> {

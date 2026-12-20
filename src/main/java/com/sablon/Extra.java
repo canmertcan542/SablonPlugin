@@ -124,8 +124,8 @@ public class Extra implements TabExecutor, Listener {
         Bukkit.getScheduler().runTaskTimer(plugin, () -> sweepHats(), 100L, 40L);
     }
 
-    private void msg(CommandSender s, String text, NamedTextColor color) {
-        s.sendMessage(Component.text("[Eğlence] ", NamedTextColor.GOLD).append(Component.text(text, color)));
+    private void msg(String tag, CommandSender s, String text, NamedTextColor color) {
+        s.sendMessage(Component.text("[" + tag + "] ", NamedTextColor.GOLD).append(Component.text(text, color)));
     }
 
     private ItemStack item(Material m, String name, TextColor color, String... lore) {
@@ -227,12 +227,12 @@ public class Extra implements TabExecutor, Listener {
             }
         }
         if (count == 0) {
-            msg(p, "Evcil ve isim verdiğin atın bulunamadı (çok uzakta ya da yüklü olmayan bir bölgede olabilir).",
+            msg("At", p, "Evcil ve isim verdiğin atın bulunamadı (çok uzakta ya da yüklü olmayan bir bölgede olabilir).",
                     NamedTextColor.GRAY);
         } else if (count == 1) {
-            msg(p, lastName + " yanına geldi!", NamedTextColor.GREEN);
+            msg("At", p, lastName + " yanına geldi!", NamedTextColor.GREEN);
         } else {
-            msg(p, count + " atın yanına geldi!", NamedTextColor.GREEN);
+            msg("At", p, count + " atın yanına geldi!", NamedTextColor.GREEN);
         }
     }
 
@@ -252,7 +252,7 @@ public class Extra implements TabExecutor, Listener {
         PlayerInventory inv = p.getInventory();
         ItemStack hand = inv.getItemInMainHand();
         if (hand.getType().isAir()) {
-            msg(p, "Kafana takmak için elinde bir eşya tutmalısın!", NamedTextColor.RED);
+            msg("Kafa", p, "Kafana takmak için elinde bir eşya tutmalısın!", NamedTextColor.RED);
             return;
         }
         ItemStack one = hand.clone();
@@ -269,7 +269,7 @@ public class Extra implements TabExecutor, Listener {
         if (old != null && !old.getType().isAir()) {
             inv.addItem(old).values().forEach(i -> p.getWorld().dropItemNaturally(p.getLocation(), i));
         }
-        msg(p, pretty(one.getType().name()) + " kafana takıldı!", NamedTextColor.GREEN);
+        msg("Kafa", p, pretty(one.getType().name()) + " kafana takıldı!", NamedTextColor.GREEN);
     }
 
     // Eski sürümden kalan sahte şapkaları (ve kopyalarını) temizler
@@ -300,7 +300,7 @@ public class Extra implements TabExecutor, Listener {
         if (curHat) e.setCurrentItem(null);
         if (cursorHat) e.getView().setCursor(null);
         if (hotHat) e.getWhoClicked().getInventory().setItem(hb, null);
-        e.getWhoClicked().sendMessage(Component.text("[Eğlence] Şapka çıkarıldı.", NamedTextColor.GRAY));
+        e.getWhoClicked().sendMessage(Component.text("[Kafa] Şapka çıkarıldı.", NamedTextColor.GRAY));
     }
 
     @EventHandler
@@ -316,7 +316,7 @@ public class Extra implements TabExecutor, Listener {
 
     private void boya(Player p, String[] args) {
         if (!holdingLeather(p)) {
-            msg(p, "Elinde deri bir zırh parçası tutmalısın!", NamedTextColor.RED);
+            msg("Boya", p, "Elinde deri bir zırh parçası tutmalısın!", NamedTextColor.RED);
             return;
         }
         if (args.length == 0) {
@@ -340,13 +340,13 @@ public class Extra implements TabExecutor, Listener {
         } else {
             String hex = a.startsWith("#") ? a.substring(1) : a;
             if (hex.length() != 6) {
-                msg(p, "Kullanım: /boya  veya  /boya #RRGGBB  veya  /boya rastgele", NamedTextColor.RED);
+                msg("Boya", p, "Kullanım: /boya  veya  /boya #RRGGBB  veya  /boya rastgele", NamedTextColor.RED);
                 return;
             }
             try {
                 applyDye(p, Color.fromRGB(Integer.parseInt(hex, 16)));
             } catch (NumberFormatException ex) {
-                msg(p, "Geçersiz renk kodu! Örnek: /boya #ff8800", NamedTextColor.RED);
+                msg("Boya", p, "Geçersiz renk kodu! Örnek: /boya #ff8800", NamedTextColor.RED);
             }
         }
     }
@@ -354,13 +354,13 @@ public class Extra implements TabExecutor, Listener {
     private void applyDye(Player p, Color c) {
         ItemStack it = p.getInventory().getItemInMainHand();
         if (!(it.getItemMeta() instanceof LeatherArmorMeta m)) {
-            msg(p, "Elinde deri bir zırh parçası tutmalısın!", NamedTextColor.RED);
+            msg("Boya", p, "Elinde deri bir zırh parçası tutmalısın!", NamedTextColor.RED);
             return;
         }
         m.setColor(c);
         it.setItemMeta(m);
         p.getInventory().setItemInMainHand(it);
-        msg(p, c == null ? "Renk sıfırlandı." : "Zırhın boyandı!", NamedTextColor.GREEN);
+        msg("Boya", p, c == null ? "Renk sıfırlandı." : "Zırhın boyandı!", NamedTextColor.GREEN);
     }
 
     // ---------------------------------------------------------------- /harita
@@ -368,22 +368,22 @@ public class Extra implements TabExecutor, Listener {
     private void harita(Player p, String[] args) {
         ItemStack it = p.getInventory().getItemInMainHand();
         if (it.getType() != Material.FILLED_MAP && it.getType() != Material.MAP) {
-            msg(p, "Elinde bir harita tutmalısın!", NamedTextColor.RED);
+            msg("Harita", p, "Elinde bir harita tutmalısın!", NamedTextColor.RED);
             return;
         }
         if (args.length == 0) {
-            msg(p, "Kullanım: /harita <isim>  (& ile renk, kaldırmak için /harita sil)", NamedTextColor.RED);
+            msg("Harita", p, "Kullanım: /harita <isim>  (& ile renk, kaldırmak için /harita sil)", NamedTextColor.RED);
             return;
         }
         ItemMeta meta = it.getItemMeta();
         if (args[0].equalsIgnoreCase("sil")) {
             meta.displayName(null);
-            msg(p, "Haritanın ismi kaldırıldı.", NamedTextColor.GRAY);
+            msg("Harita", p, "Haritanın ismi kaldırıldı.", NamedTextColor.GRAY);
         } else {
             Component name = LegacyComponentSerializer.legacyAmpersand().deserialize(String.join(" ", args))
                     .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
             meta.displayName(name);
-            msg(p, "Haritana isim verildi!", NamedTextColor.GREEN);
+            msg("Harita", p, "Haritana isim verildi!", NamedTextColor.GREEN);
         }
         it.setItemMeta(meta);
         p.getInventory().setItemInMainHand(it);
@@ -440,7 +440,7 @@ public class Extra implements TabExecutor, Listener {
         long now = System.currentTimeMillis();
         Long last = lastJoke.get(p.getUniqueId());
         if (last != null && now - last < 15000) {
-            msg(p, "Biraz bekle, espriler tükeniyor!", NamedTextColor.RED);
+            msg("Espri", p, "Biraz bekle, espriler tükeniyor!", NamedTextColor.RED);
             return;
         }
         lastJoke.put(p.getUniqueId(), now);
@@ -472,17 +472,17 @@ public class Extra implements TabExecutor, Listener {
         if (args[0].equalsIgnoreCase("sil")) {
             fun.data.set("deaths." + p.getUniqueId(), null);
             fun.save();
-            msg(p, "Ölüm mesajın normale döndü.", NamedTextColor.GRAY);
+            msg("Ölüm", p, "Ölüm mesajın normale döndü.", NamedTextColor.GRAY);
             return;
         }
         String raw = String.join(" ", args);
         if (raw.length() > 80) {
-            msg(p, "Mesaj en fazla 80 karakter olabilir.", NamedTextColor.RED);
+            msg("Ölüm", p, "Mesaj en fazla 80 karakter olabilir.", NamedTextColor.RED);
             return;
         }
         fun.data.set("deaths." + p.getUniqueId(), raw);
         fun.save();
-        msg(p, "Ölüm mesajın ayarlandı!", NamedTextColor.GREEN);
+        msg("Ölüm", p, "Ölüm mesajın ayarlandı!", NamedTextColor.GREEN);
     }
 
     @EventHandler
@@ -541,7 +541,7 @@ public class Extra implements TabExecutor, Listener {
                         p.closeInventory();
                         p.getInventory().addItem(horn).values()
                                 .forEach(i -> p.getWorld().dropItemNaturally(p.getLocation(), i));
-                        msg(p, "Keçi borusu verildi!", NamedTextColor.GREEN);
+                        msg("Goat", p, "Keçi borusu verildi!", NamedTextColor.GREEN);
                     });
                 }
             }
@@ -551,14 +551,14 @@ public class Extra implements TabExecutor, Listener {
                     fun.save();
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         p.closeInventory();
-                        msg(p, "Ölüm mesajın ayarlandı!", NamedTextColor.GREEN);
+                        msg("Ölüm", p, "Ölüm mesajın ayarlandı!", NamedTextColor.GREEN);
                     });
                 } else if (slot == 26) {
                     fun.data.set("deaths." + p.getUniqueId(), null);
                     fun.save();
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         p.closeInventory();
-                        msg(p, "Ölüm mesajın normale döndü.", NamedTextColor.GRAY);
+                        msg("Ölüm", p, "Ölüm mesajın normale döndü.", NamedTextColor.GRAY);
                     });
                 }
             }

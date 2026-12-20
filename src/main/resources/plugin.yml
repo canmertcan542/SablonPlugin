@@ -1,8 +1,8 @@
-name: SablonPlugin
-version: 1.8
+name: Kanka
+version: 1.9
 main: com.sablon.SablonPlugin
 api-version: '1.21'
-description: Sablon, etiket, unvan, bayrak, efektler, evcil ve daha fazlasi.
+description: Arkadaslarla eglenmelik komutlar ve menuler.
 commands:
   sablon:
     description: Elindeki zirha sablon basar
