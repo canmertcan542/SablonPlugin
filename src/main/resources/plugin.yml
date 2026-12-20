@@ -1,5 +1,5 @@
-name: Kanka
-version: 1.9
+name: smpbasic
+version: 1.10
 main: com.sablon.SablonPlugin
 api-version: '1.21'
 description: Arkadaslarla eglenmelik komutlar ve menuler.

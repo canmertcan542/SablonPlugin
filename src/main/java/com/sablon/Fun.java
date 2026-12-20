@@ -131,12 +131,15 @@ public class Fun implements TabExecutor, Listener {
         plugin.getDataFolder().mkdirs();
         dataFile = new File(plugin.getDataFolder(), "data.yml");
         if (!dataFile.exists()) {
-            File old = new File(plugin.getDataFolder().getParentFile(), "SablonPlugin/data.yml");
-            if (old.exists()) {
-                try {
-                    java.nio.file.Files.copy(old.toPath(), dataFile.toPath());
-                } catch (IOException ignored) {
-                    // eski veri tasinamazsa sifirdan baslar
+            for (String oldName : new String[]{"Kanka", "SablonPlugin"}) {
+                File old = new File(plugin.getDataFolder().getParentFile(), oldName + "/data.yml");
+                if (old.exists()) {
+                    try {
+                        java.nio.file.Files.copy(old.toPath(), dataFile.toPath());
+                    } catch (IOException ignored) {
+                        // eski veri tasinamazsa sifirdan baslar
+                    }
+                    break;
                 }
             }
         }
