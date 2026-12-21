@@ -1,5 +1,5 @@
 name: smpbasic
-version: 1.10
+version: 1.11
 main: com.sablon.SablonPlugin
 api-version: '1.21'
 description: Arkadaslarla eglenmelik komutlar ve menuler.

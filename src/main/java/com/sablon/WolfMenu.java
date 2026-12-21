@@ -20,6 +20,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityBreedEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityTameEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -44,6 +48,8 @@ public class WolfMenu implements TabExecutor, Listener {
         @Override
         public Inventory getInventory() { return null; }
     }
+
+    private static final int MAX_WOLVES = 20;
 
     private final JavaPlugin plugin;
     private final Fun fun;
@@ -92,11 +98,15 @@ public class WolfMenu implements TabExecutor, Listener {
     }
 
     private List<Wolf> owned(Player p) {
+        return ownedBy(p.getUniqueId());
+    }
+
+    private List<Wolf> ownedBy(UUID owner) {
         List<Wolf> list = new ArrayList<>();
         for (World w : Bukkit.getWorlds()) {
             for (Wolf wolf : w.getEntitiesByClass(Wolf.class)) {
                 if (!wolf.isTamed()) continue;
-                if (!p.getUniqueId().equals(wolf.getOwnerUniqueId())) continue;
+                if (!owner.equals(wolf.getOwnerUniqueId())) continue;
                 if (fun.isEvcil(wolf.getUniqueId())) continue;
                 list.add(wolf);
             }
@@ -252,7 +262,7 @@ public class WolfMenu implements TabExecutor, Listener {
             String n = Bukkit.getOfflinePlayer(UUID.fromString(u)).getName();
             names.add(n == null ? "?" : n);
         }
-        inv.setItem(4, item(Material.BONE, "Kurtların: " + wolves.size(), NamedTextColor.YELLOW,
+        inv.setItem(4, item(Material.BONE, "Kurtların: " + wolves.size() + " / " + MAX_WOLVES, NamedTextColor.YELLOW,
                 "Oturan: " + sitting,
                 homeLine,
                 "Sadece yüklü bölgedeki kurtlar sayılır."));
@@ -465,7 +475,11 @@ public class WolfMenu implements TabExecutor, Listener {
             for (Wolf wolf : w.getEntitiesByClass(Wolf.class)) {
                 if (!wolf.isTamed() || wolf.isSitting()) continue;
                 UUID owner = wolf.getOwnerUniqueId();
-                if (owner == null || !flag(owner, "saldir")) continue;
+                if (owner == null) continue;
+                if (!flag(owner, "saldir")) {
+                    if (wolf.getTarget() instanceof Player) wolf.setTarget(null);
+                    continue;
+                }
                 if (fun.isEvcil(wolf.getUniqueId())) continue;
                 Player best = null;
                 double bestD = 100; // 10 blok
@@ -480,6 +494,53 @@ public class WolfMenu implements TabExecutor, Listener {
                     }
                 }
                 if (best != null && wolf.getTarget() != best) wolf.setTarget(best);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ saldırı kapalıyken hiç saldırmasın
+
+    @EventHandler(ignoreCancelled = true)
+    public void onWolfTarget(EntityTargetLivingEntityEvent e) {
+        if (!(e.getEntity() instanceof Wolf w) || !w.isTamed()) return;
+        if (!(e.getTarget() instanceof Player)) return;
+        UUID owner = w.getOwnerUniqueId();
+        if (owner == null || flag(owner, "saldir")) return;
+        e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onWolfBite(EntityDamageByEntityEvent e) {
+        if (!(e.getDamager() instanceof Wolf w) || !w.isTamed()) return;
+        if (!(e.getEntity() instanceof Player)) return;
+        UUID owner = w.getOwnerUniqueId();
+        if (owner == null || flag(owner, "saldir")) return;
+        e.setCancelled(true);
+    }
+
+    // ------------------------------------------------------------ en fazla 20 köpek
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTame(EntityTameEvent e) {
+        if (!(e.getEntity() instanceof Wolf)) return;
+        if (!(e.getOwner() instanceof Player p)) return;
+        if (ownedBy(p.getUniqueId()).size() >= MAX_WOLVES) {
+            e.setCancelled(true);
+            msg(p, "En fazla " + MAX_WOLVES + " köpek evcilleştirebilirsin.", NamedTextColor.RED);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBreed(EntityBreedEvent e) {
+        if (!(e.getEntity() instanceof Wolf)) return;
+        UUID owner = null;
+        if (e.getMother() instanceof Wolf m && m.isTamed()) owner = m.getOwnerUniqueId();
+        if (owner == null && e.getFather() instanceof Wolf f && f.isTamed()) owner = f.getOwnerUniqueId();
+        if (owner == null) return;
+        if (ownedBy(owner).size() >= MAX_WOLVES) {
+            e.setCancelled(true);
+            if (e.getBreeder() instanceof Player p) {
+                msg(p, "En fazla " + MAX_WOLVES + " köpeğin olabilir, yavru doğmadı.", NamedTextColor.RED);
             }
         }
     }

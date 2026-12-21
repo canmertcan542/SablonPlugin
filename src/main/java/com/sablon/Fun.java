@@ -813,7 +813,7 @@ public class Fun implements TabExecutor, Listener {
                 entry("/goat", "Menüden istediğin keçi borusunu (goat horn) al."),
                 entry("Keçi borusu çalınca", "Evcilleştirip isim verdiğin atın yanına ışınlanır.")));
         pages.add(join(
-                entry("/kurt", "Kurt menüsü: saldırı, oturt, ışınla, ev noktası, parlat, tasma rengi, kaldır."),
+                entry("/kurt", "Kurt menüsü: saldırı, oturt, ışınla, ev noktası, parlat, tasma rengi, kaldır. En fazla 20 köpek."),
                 entry("/kurt guven <oyuncu>", "Saldırı modunda kurtların dokunmayacağı oyuncu. /kurt guvensil ile kaldır.")));
 
         p.openBook(Book.book(Component.text("Komutlar"), Component.text("Sunucu"), pages));
